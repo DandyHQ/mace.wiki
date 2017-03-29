@@ -2,17 +2,17 @@
 
 I have tried to sensibly split up everything into files with sensible names. But there is a lot of overlap at this stage so these rules should be taken with a grain of salt.
 
-    Makefile - The Makefile. Not a particularly good makefile.
-    mace.h - Declares any global variables or functions.
-    main.c - Where all global variables should be stored. Shouldn't be used for much else.
-    draw.c - Functions for assisting with drawing.
-    font.c - For handling fonts and font related things.
-    focus.c - Deals with mouse and key events for the currently focused tab.
-    peice.c - Managing text peices.
-    mouse.c - Handles mouse events such as tab re-arrangements.
-    pane.c - Creation, management and drawing of panes.
-    tab.c - Creation and drawing of tabs.
-    xmain.c - All X11 related things.
+- Makefile - The Makefile. Not a particularly good makefile.
+- mace.h - Declares any global variables or functions.
+- main.c - Where all global variables should be stored. Shouldn't be used for much else.
+- draw.c - Functions for assisting with drawing.
+- font.c - For handling fonts and font related things.
+- focus.c - Deals with mouse and key events for the currently focused tab.
+- piece.c - Managing text pieces.
+- mouse.c - Handles mouse events such as tab re-arrangements.
+- pane.c - Creation, management and drawing of panes.
+- tab.c - Creation and drawing of tabs.
+- xmain.c - All X11 related things.
 
 ## Structure
 
@@ -39,10 +39,10 @@ multiple panes.
 ### Tabs
 
 Tabs are singularly linked list structures that store:
-     - A name
-     - A pre-rendered buffer of the tab header. This was probably a bad idea.
-     - Some information for the action bar.
-     - Some information for the main area.
+- A name
+- A pre-rendered buffer of the tab header. This was probably a bad idea.
+- Some information for the action bar.
+- Some information for the main area.
 
 Each tab is composed of an action bar and a main area.
 
