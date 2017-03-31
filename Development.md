@@ -17,6 +17,8 @@ should be taken with a grain of salt.
 - mouse.c     - Handles mouse events such as tab re-arrangements.
 - pane.c      - Creation, management and drawing of panes.
 - tab.c       - Creation and drawing of tabs.
+- lua.c       - Lua api mappings.
+- init.lua    - A basic initialization script.
 - xmain.c     - All X11 related things.
 
 # Program Structure
