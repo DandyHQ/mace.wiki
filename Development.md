@@ -4,81 +4,115 @@ I have tried to sensibly split up everything into files with sensible
 names. But there is a lot of overlap at this stage so these rules
 should be taken with a grain of salt.
 
-- Makefile    - The Makefile. Not a particularly good makefile.
-- meson.build - Meson control file. Again, not particularly good.
-- mace.h      - Declares any global variables or functions.
-- main.c      - Where all global variables should be stored. Shouldn't
-                be used for much else.
-- draw.c      - Functions for assisting with drawing.
-- font.c      - For handling fonts and font related things.
-- focus.c     - Deals with mouse and key events for the currently
-                focused tab.
-- piece.c     - Managing text pieces.
-- mouse.c     - Handles mouse events such as tab re-arrangements.
-- pane.c      - Creation, management and drawing of panes.
-- tab.c       - Creation and drawing of tabs.
-- lua.c       - Lua api mappings.
-- init.lua    - A basic initialization script.
-- xmain.c     - All X11 related things.
+- meson.build 
+  Meson control file. It's not particularly good.
+  If somebody could figure out how to make it find
+  dependencies better that would be great.
+
+- mace.h 
+  Declares all global variables and functions. It should probably be
+  broken up into different sections to make testing better.
+   
+- main.c
+  Where all global variables should be stored and the main init
+  function, shouldn't be used for much else.
+  
+- font.c
+  Functions for handling fonts and font related things. This needs a
+  lot of improvements.
+  
+- piece.c
+  Functions related to text pieces.
+  
+- mouse.c
+  Handles mouse events.
+
+- keys.c
+  Handles key presses, key releases and typing.
+  
+- tab.c
+  Creation, management and drawing of tabs.
+
+- textbox.c, textboxdraw.c
+  Functions for creating, managing and drawing text box's.
+ 
+- selection.c
+  Creation and management of selections. This may be unnecessary and
+  could probably be put into textbox.c.
+ 
+- utf8.c
+  Small collection of utf8/text functions.
+
+- lua.c
+  Lua api mappings.
+  
+- init.lua
+  A basic initialization script.
+
+- xmain.c
+  All X11 related things. In future there will probably be one of
+  these for quarts, windows, wayland, etc.
+
+# Events
+
+When X11 gets an event it passes it to the appropriate handle* 
+function. This then gives it to the appropriate tab which give it to
+the appropriate textbox. 
+
+Button events have a location and a button integer. Motion has the new
+location of the pointer. 
+
+Key presses and releases are different depending on the key
+pressed/released. Most of the time keys can be represented as a utf8
+encoded string and length such as "a" if the A key is pressed. These
+are given to handletyping. In other cases such as the enter key or the
+escape key handlekey[press|release] is called with a key_t enum
+given. This allows mace's key representation to be seperated from X11,
+allowing it to be portable in future.
 
 # Program Structure
 
-So far only the UI has been (partially) implemented. I works on X11 but I have
-tried to separate everything from X11 to make porting to Wayland, Mac and
-Windows easy.
+Currently mace is one tab and that is all there is. It should be easy
+to extend it to have multiple tabs but for now this is simpler.
 
-All drawing is done to a buffer in bgra format. Each colour channel gets a
-byte and for the most part the alpha channel is ignored once a colour has
-been drawn to a buffer.
+The tab has two text box's. Each of the text box's has a piece chain for
+its text, a cursor location, a buffer for pre rendering and some other
+things. 
 
-Keys and button management will need to be changed. At the moment xmain passes
-the button codes untouched which will probably work everywhere but isn't very
-clean. The same is done for key code which is more worrying. In future I think
-key codes should be translated into utf8 before being sent to the rest of the
-program. An exception will have to be made for keys that do not represent
-characters such as Return, Delete etc. However these are not so numerous as to
-become overwhelming so we can probably just define them somewhere and translate
-X11 keysyms into our own codes to make it portable.
+The piece chain is a doubly linked list of utf8 buffers. Read 
+[1](https://github.com/martanne/vis/wiki/Text-management-using-a-piece-chain)
+for an explination. I don't know if it makes sense to have them all
+pointer to the same buffer that grows as vis does, or to have each of
+them with their own buffer. The last added piece is growable the rest
+have fixed sizes.
 
+Text box's have fixed widths and variable heights. They have support
+to be scrollable with the scroll bar drawn by their containing tab.
 
-### Pane 
+I don't like how I have done text box's and tabs. It is not very
+functional and is very stateful. It works for now though.
 
-The internal structure of the UI is similar to the visual structure of the UI
-(at least as I see it). It consists of a binary tree of panes with linked
-lists of tabs in each leaf pane. Non leaf panes are either vertical splits
-(into top and bottom) or horizontal splits (left and right).
+Selections are a linked list of start, end points and the textbox they
+were made for. They are global. The idea is that generally there will
+only be one selection at a time but if you hold down control or
+something you will be able to make multiple selections and run a
+command on all of them.
 
-Each leaf pane stores a list of tabs, along with a pointer to the currently
-focused tab. At all times it is the focus tab that is displayed in the pane.
-The list of tabs are displayed at the top. Tabs can be exchanged between panes
-but should only reside in one pane at any given time. That being said I can
-not think of any reason to not be able to duplicate tabs and have them in
-multiple panes.
+# Commands
 
-### Tabs
+I have no idea how these should be done.
 
-Tabs are singularly linked list structures that store:
-- A name
-- A pre-rendered buffer of the tab header. This was probably a bad idea.
-- Some information for the action bar.
-- Some information for the main area.
+Currently if you right click on a selection (or a word, in which case
+the word gets selected) the text is copied into a buffer and given to
+the lua function `eval` (which is currently implimented in `init.lua`
+and does nothing). I think a better way would be to have mace call the 
+function with the name of the selection giving it the other selections
+as arguments as well as the main textbox of the tab where the command
+was clicked. 
 
-Each tab is composed of an action bar and a main area.
+# Reading
 
-The action bar is kind of a scratch pad where you can write what you want.
-It intended use is for writing commands to be run but it could also be used
-for notes. There will probably be some structure to at least part of the
-action bar like:
-
-```
-/path/to/file/or/working/directory [save] cut copy paste search | other area
-that will not be touched.
-```
-
-Where anything after the `|` is left untouched but things before it that are
-changed have meaning. Such as `save` appearing when a file is edited or
-changing the path renames the file. But we have not decided on how this will
-work yet.
-
-The main area is just the text in the file/stream.
-
+- [Harfbuzz, pango, freetype, fontconfig](https://behdad.org/text/)
+- [Text Piece Chain](https://github.com/martanne/vis/wiki/Text-management-using-a-piece-chain)
+- [Some interesting text management documents](https://github.com/google/xi-editor/blob/master/doc/rope_science/intro.md) 
+ 
