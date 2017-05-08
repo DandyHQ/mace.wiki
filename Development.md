@@ -21,8 +21,8 @@ should be taken with a grain of salt.
   Functions for handling fonts and font related things. This needs a
   lot of improvements.
   
-- piece.c
-  Functions related to text pieces.
+- sequence.c
+  Functions related to managing sequences.
   
 - mouse.c
   Handles mouse events.
@@ -109,6 +109,22 @@ and does nothing). I think a better way would be to have mace call the
 function with the name of the selection giving it the other selections
 as arguments as well as the main textbox of the tab where the command
 was clicked. 
+
+# Lua
+
+Lua is integrated into mace by providing bindings for various data
+types. 
+
+Tab's, Textbox's, and sequences are represented as user data objects
+that contain pointers to the real data. The user data structures are
+stored in lua's registry and are managed by lua's garbage
+collector. When the data is free'd on the C side it removes the object
+from the lua registry and lets lua deal with it. Should a lua script
+try to use a object that has been free'd on the C side the lua wrapper
+functions will see that the object is no longer in the registry and
+refuse to work on them. Thereby making the objects safe to use. There
+can be no dangling pointers and we don't have to constantly talk to
+lua to get data when working only in the C side of life.
 
 # Reading
 
